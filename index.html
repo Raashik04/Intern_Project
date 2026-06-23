@@ -1,0 +1,865 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>RR Learning Platform - AI Student Feedback Intelligence System</title>
+    <!-- FontAwesome for modern dashboard icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <!-- Chart.js for data visualization -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <!-- Custom styling -->
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+    <!-- INVALID PASSWORD POPUP NOTIFICATION -->
+    <div class="toast-notification" id="invalid-password-popup">
+        <i class="fa-solid fa-triangle-exclamation"></i>
+        <span id="invalid-password-text">❌ Invalid Password! Please check your credentials and try again.</span>
+    </div>
+
+    <!-- AUTHENTICATION LOGIN OVERLAY -->
+    <div class="login-overlay" id="login-screen">
+        <div class="login-box" id="login-box-container">
+            <div class="login-logo-sec">
+                <i class="fa-solid fa-brain login-logo-icon"></i>
+                <div class="login-title" id="login-title-txt">RR Learning Platform</div>
+                <div class="login-subtitle" id="login-subtitle-txt">Student Feedback Analysis System</div>
+            </div>
+            
+            <div class="login-form">
+                <div class="form-group">
+                    <label class="form-label" id="login-user-lbl" for="login-username">Username</label>
+                    <input type="text" id="login-username" class="form-input" placeholder="e.g. admin, teacher, student" value="student">
+                </div>
+                
+                <div class="form-group">
+                    <label class="form-label" id="login-pass-lbl" for="login-password">Password</label>
+                    <input type="password" id="login-password" class="form-input" placeholder="Enter Role Default Password" value="">
+                </div>
+                
+                <div class="form-group">
+                    <label class="form-label" id="login-role-lbl" for="login-role">Select Role</label>
+                    <select id="login-role" class="form-input" onchange="toggleLoginStudentDropdown(this.value)">
+                        <option value="student">Student</option>
+                        <option value="teacher">Teacher</option>
+                        <option value="admin">Admin</option>
+                    </select>
+                </div>
+                
+                <!-- Shown only if Role is Student -->
+                <div class="form-group" id="login-student-select-group">
+                    <label class="form-label" id="login-profile-lbl" for="login-student-profile">Select Student Profile</label>
+                    <select id="login-student-profile" class="form-input">
+                        <!-- Loaded dynamically from student roster -->
+                    </select>
+                </div>
+                
+                <button class="login-btn" id="login-submit-btn" onclick="handlePlatformLogin()">Access Platform</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- MAIN APP STRUCTURE -->
+    <div class="app-container">
+        <!-- SIDEBAR NAVIGATION -->
+        <aside class="sidebar">
+            <div class="logo-section">
+                <i class="fa-solid fa-brain logo-icon"></i>
+                <span class="logo-text">RR Learn</span>
+            </div>
+
+            <!-- Active User card in sidebar -->
+            <div class="user-sidebar-card">
+                <div class="user-sidebar-avatar" id="sidebar-user-avatar">?</div>
+                <div class="user-sidebar-meta">
+                    <div class="user-sidebar-name" id="sidebar-user-name">Loading...</div>
+                    <div class="user-sidebar-role" id="sidebar-user-role">Student</div>
+                </div>
+            </div>
+
+            <!-- Navigation Menu -->
+            <nav class="nav-menu">
+                <!-- Student menu options -->
+                <a class="nav-item active" id="nav-student-submit" data-view="student-feedback-view">
+                    <i class="fa-solid fa-pen-to-square"></i>
+                    <span id="nav-txt-submit">Submit Feedback</span>
+                </a>
+
+                <!-- Teacher menu options -->
+                <a class="nav-item" id="nav-teacher-reviews" data-view="teacher-reviews-view">
+                    <i class="fa-solid fa-comments"></i>
+                    <span id="nav-txt-reviews">Review Feedback</span>
+                </a>
+                <a class="nav-item" id="nav-teacher-analytics" data-view="teacher-analytics-view">
+                    <i class="fa-solid fa-chart-line"></i>
+                    <span id="nav-txt-analytics">Feedback Analytics</span>
+                </a>
+
+                <!-- Shared tools option (Student and Teacher) -->
+                <a class="nav-item" id="nav-shared-tutor" data-view="tutor-view">
+                    <i class="fa-solid fa-robot"></i>
+                    <span id="nav-txt-tutor">AI Tutor Helper</span>
+                </a>
+
+                <!-- Admin menu options -->
+                <a class="nav-item" id="nav-admin-control" data-view="admin-control-view">
+                    <i class="fa-solid fa-chalkboard-user"></i>
+                    <span id="nav-txt-admin">Admin Control Panel</span>
+                </a>
+            </nav>
+
+            <!-- Sidebar footer displaying status indicators -->
+            <div class="sidebar-footer">
+                <a class="logout-link" onclick="handlePlatformLogout()">
+                    <i class="fa-solid fa-right-from-bracket"></i>
+                    <span id="nav-txt-logout">Log Out</span>
+                </a>
+            </div>
+        </aside>
+
+        <!-- MAIN WINDOW -->
+        <main class="main-content">
+            <!-- Header bar -->
+            <header class="main-header">
+                <div class="header-title-sec">
+                    <h1 id="current-view-title">Student Feedback Portal</h1>
+                    <p id="current-view-subtitle">Submit feedback on teachers, subjects, and course experiences.</p>
+                </div>
+            </header>
+
+            <!-- 1. STUDENT VIEW: SUBMIT FEEDBACK PORTAL -->
+            <div id="student-feedback-view" class="page-view active">
+                <div class="student-grid">
+                    <!-- Feedback Form Card -->
+                    <div class="feedback-form-card">
+                        <div class="feedback-form-title">
+                            <i class="fa-solid fa-square-poll-horizontal"></i>
+                            <span id="form-header-title">Feedback Evaluation Form</span>
+                        </div>
+                        
+                        <div class="login-form">
+                            <!-- Student details -->
+                            <div class="form-group">
+                                <label class="form-label">Student Name</label>
+                                <input type="text" id="fb-student-name" class="form-input" style="opacity: 0.8;" readonly value="">
+                            </div>
+                            <div class="form-group">
+                                <label class="form-label">Department</label>
+                                <input type="text" id="fb-student-dept" class="form-input" style="opacity: 0.8;" readonly value="">
+                            </div>
+                            <!-- Course details autofilled -->
+                            <div class="form-group">
+                                <label class="form-label" id="form-course-lbl">Course / Semester</label>
+                                <input type="text" id="fb-course-details" class="form-input" style="opacity: 0.8;" readonly value="BCA - Semester 3">
+                            </div>
+
+                            <div class="form-group">
+                                <label class="form-label" id="form-instructor-lbl" for="fb-teacher-select">Professor Name</label>
+                                <select id="fb-teacher-select" class="form-input" onchange="updateFeedbackSubjectDropdown(this.value)">
+                                    <!-- Loaded dynamically -->
+                                </select>
+                            </div>
+
+                            <div class="form-group">
+                                <label class="form-label" id="form-subject-lbl" for="fb-subject-select">Subject</label>
+                                <select id="fb-subject-select" class="form-input">
+                                    <!-- Loaded dynamically -->
+                                </select>
+                            </div>
+
+                            <div class="form-group">
+                                <label class="form-label">Emotion Selection</label>
+                                <div class="emotion-selector-sec" id="fb-emotion-selector">
+                                    <button type="button" class="emotion-btn" data-emotion="😊 Happy" onclick="selectEmotionBtn('😊 Happy')">😊 Happy</button>
+                                    <button type="button" class="emotion-btn" data-emotion="😐 Neutral" onclick="selectEmotionBtn('😐 Neutral')">😐 Neutral</button>
+                                    <button type="button" class="emotion-btn" data-emotion="😔 Sad" onclick="selectEmotionBtn('😔 Sad')">😔 Sad</button>
+                                    <button type="button" class="emotion-btn" data-emotion="😡 Frustrated" onclick="selectEmotionBtn('😡 Frustrated')">😡 Frustrated</button>
+                                    <button type="button" class="emotion-btn" data-emotion="😃 Excited" onclick="selectEmotionBtn('😃 Excited')">😃 Excited</button>
+                                    <button type="button" class="emotion-btn" data-emotion="😴 Tired" onclick="selectEmotionBtn('😴 Tired')">😴 Tired</button>
+                                    <button type="button" class="emotion-btn" data-emotion="🤔 Confused" onclick="selectEmotionBtn('🤔 Confused')">🤔 Confused</button>
+                                </div>
+                                <input type="hidden" id="fb-emotion-value" value="">
+                            </div>
+
+                            <div class="form-group">
+                                <label class="form-label" id="form-rating-lbl">Rating</label>
+                                <div class="rating-stars-sec" id="fb-rating-stars-container">
+                                    <i class="fa-solid fa-star rating-star-btn" data-val="1"></i>
+                                    <i class="fa-solid fa-star rating-star-btn" data-val="2"></i>
+                                    <i class="fa-solid fa-star rating-star-btn" data-val="3"></i>
+                                    <i class="fa-solid fa-star rating-star-btn" data-val="4"></i>
+                                    <i class="fa-solid fa-star rating-star-btn" data-val="5"></i>
+                                </div>
+                            </div>
+
+                            <div class="form-group">
+                                <label class="form-label" id="form-text-lbl" for="fb-text-input">Feedback Comment</label>
+                                <textarea id="fb-text-input" class="form-input" style="height: 100px; resize: none; line-height: 1.6;" placeholder="Type your constructive comments... (Min 10 characters)" oninput="runRealTimeNLPAnalysis(this.value)"></textarea>
+                            </div>
+
+                            <!-- Real time NLP predictions display banner -->
+                            <div class="real-time-nlp-banner" id="live-nlp-banner">
+                                <div style="font-weight: 600; margin-bottom: 6px; color: var(--text-primary);"><i class="fa-solid fa-microchip"></i> Live AI Predictions:</div>
+                                <div>Sentiment: <span class="tag-bubble neu" id="live-sentiment-lbl">Neutral</span></div>
+                                <div style="margin-top: 4px;">Classification: <span id="live-category-lbl" style="font-weight:600; color:var(--text-secondary);">Teaching Quality</span></div>
+                                <div style="margin-top: 4px;">Emotion: <span id="live-emotion-lbl" style="font-weight:600; color:var(--text-secondary);">Satisfied</span></div>
+                                <div style="margin-top: 4px;">Predicted Satisfaction: <strong style="color: var(--accent-indigo);" id="live-satisfaction-lbl">50%</strong></div>
+                            </div>
+
+                            <button class="login-btn" id="fb-submit-btn" onclick="submitStudentFeedback()">Submit Feedback</button>
+                        </div>
+                    </div>
+
+                    <!-- Feedback History List Card -->
+                    <div class="feedback-history-card">
+                        <div class="feedback-form-title">
+                            <i class="fa-solid fa-clock-rotate-left"></i>
+                            <span id="form-history-title">My Feedback Submission History</span>
+                        </div>
+                        <p style="font-size:12px; color: var(--text-muted);" id="form-history-desc">You can review or delete your pending feedback records before final aggregation.</p>
+                        
+                        <div class="history-list-container" id="student-history-list">
+                            <!-- Loaded dynamically -->
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 2. TEACHER VIEW: REVIEW FEEDBACK LIST -->
+            <div id="teacher-reviews-view" class="page-view">
+                <!-- Aggregate Stats Row -->
+                <div class="stats-overview-grid">
+                    <!-- Total feedback received -->
+                    <div class="stat-card cyan">
+                        <div class="stat-card-header">
+                            <span>Total Feedback Received</span>
+                            <i class="fa-solid fa-comments"></i>
+                        </div>
+                        <div class="stat-card-value" id="teach-total-reviews">--</div>
+                        <div class="stat-card-sub">Classroom submissions count</div>
+                    </div>
+                    <!-- Positive count -->
+                    <div class="stat-card emerald">
+                        <div class="stat-card-header">
+                            <span>Positive Feedback Count</span>
+                            <i class="fa-solid fa-face-smile"></i>
+                        </div>
+                        <div class="stat-card-value" id="teach-positive-count">--</div>
+                        <div class="stat-card-sub">Constructive approvals</div>
+                    </div>
+                    <!-- Negative count -->
+                    <div class="stat-card rose">
+                        <div class="stat-card-header">
+                            <span>Negative Feedback Count</span>
+                            <i class="fa-solid fa-face-frown"></i>
+                        </div>
+                        <div class="stat-card-value" id="teach-negative-count">--</div>
+                        <div class="stat-card-sub">Interventions required</div>
+                    </div>
+                    <!-- Neutral count -->
+                    <div class="stat-card amber">
+                        <div class="stat-card-header">
+                            <span>Neutral Feedback Count</span>
+                            <i class="fa-solid fa-face-meh"></i>
+                        </div>
+                        <div class="stat-card-value" id="teach-neutral-count">--</div>
+                        <div class="stat-card-sub">Unbiased reviews</div>
+                    </div>
+                </div>
+
+                <!-- Emotion and Subject Analytics Panel for Teachers -->
+                <div class="stats-overview-grid" style="margin-bottom: 24px;">
+                    <!-- Emotion Analytics Card -->
+                    <div class="stat-card" style="grid-column: span 2;">
+                        <div class="chart-card-title" style="margin-bottom: 12px;">
+                            <span>Emotion Analytics Summary</span>
+                            <i class="fa-solid fa-face-smile text-muted"></i>
+                        </div>
+                        <div style="display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; padding: 6px 0;">
+                            <div style="text-align: center; border-right: 1px solid var(--border-glass);">
+                                <div style="font-size: 22px; font-weight: 800; color: var(--accent-emerald);" id="teach-emotion-happy">0</div>
+                                <span style="font-size: 11px; color: var(--text-muted);">Happy</span>
+                            </div>
+                            <div style="text-align: center; border-right: 1px solid var(--border-glass);">
+                                <div style="font-size: 22px; font-weight: 800; color: var(--accent-rose);" id="teach-emotion-frustrated">0</div>
+                                <span style="font-size: 11px; color: var(--text-muted);">Frustrated</span>
+                            </div>
+                            <div style="text-align: center; border-right: 1px solid var(--border-glass);">
+                                <div style="font-size: 22px; font-weight: 800; color: var(--accent-amber);" id="teach-emotion-confused">0</div>
+                                <span style="font-size: 11px; color: var(--text-muted);">Confused</span>
+                            </div>
+                            <div style="text-align: center;">
+                                <div style="font-size: 22px; font-weight: 800; color: var(--text-secondary);" id="teach-emotion-neutral">0</div>
+                                <span style="font-size: 11px; color: var(--text-muted);">Neutral</span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Subject Analytics Card -->
+                    <div class="stat-card" style="grid-column: span 2;">
+                        <div class="chart-card-title" style="margin-bottom: 12px;">
+                            <span>Subject Analytics Summary (Avg Rating)</span>
+                            <i class="fa-solid fa-chart-pie text-muted"></i>
+                        </div>
+                        <div style="display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; padding: 6px 0;">
+                            <div style="text-align: center; border-right: 1px solid var(--border-glass);" title="Artificial Intelligence">
+                                <div style="font-size: 18px; font-weight: 800;" id="teach-subject-ai">0</div>
+                                <span style="font-size: 10px; color: var(--text-muted);">AI</span>
+                            </div>
+                            <div style="text-align: center; border-right: 1px solid var(--border-glass);" title="Internet of Things (IoT)">
+                                <div style="font-size: 18px; font-weight: 800;" id="teach-subject-iot">0</div>
+                                <span style="font-size: 10px; color: var(--text-muted);">IoT</span>
+                            </div>
+                            <div style="text-align: center; border-right: 1px solid var(--border-glass);" title="Machine Learning">
+                                <div style="font-size: 18px; font-weight: 800;" id="teach-subject-ml">0</div>
+                                <span style="font-size: 10px; color: var(--text-muted);">ML</span>
+                            </div>
+                            <div style="text-align: center;" title="Data Science">
+                                <div style="font-size: 18px; font-weight: 800;" id="teach-subject-ds">0</div>
+                                <span style="font-size: 10px; color: var(--text-muted);">DS</span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Review feedback table card -->
+                <div class="teacher-reviews-card">
+                    <div class="roster-header">
+                        <h2>Classroom Submissions Review</h2>
+                        <button class="inter-btn primary" style="padding: 8px 16px; font-size:12px;" onclick="teacherDownloadReport()"><i class="fa-solid fa-download"></i> Download Feedback Report</button>
+                    </div>
+                    
+                    <!-- Filters bar -->
+                    <div class="reviews-filter-bar">
+                        <select class="filter-input" id="filter-department" onchange="filterTeacherReviews()">
+                            <option value="all">All Departments</option>
+                            <option value="Computer Science">Computer Science</option>
+                            <option value="Information Technology">Information Technology</option>
+                            <option value="Business Administration">Business Administration</option>
+                        </select>
+
+                        <select class="filter-input" id="filter-subject" onchange="filterTeacherReviews()">
+                            <option value="all">All Subjects</option>
+                        </select>
+                        
+                        <select class="filter-input" id="filter-sentiment" onchange="filterTeacherReviews()">
+                            <option value="all">All Sentiments</option>
+                            <option value="Positive">Positive Only</option>
+                            <option value="Neutral">Neutral Only</option>
+                            <option value="Negative">Negative Only</option>
+                        </select>
+
+                        <div style="display:flex; align-items:center; gap:8px;">
+                            <span style="font-size:11px; font-weight:600; color:var(--text-muted);">FROM:</span>
+                            <input type="date" class="filter-input" id="filter-start-date" onchange="filterTeacherReviews()">
+                            <span style="font-size:11px; font-weight:600; color:var(--text-muted);">TO:</span>
+                            <input type="date" class="filter-input" id="filter-end-date" onchange="filterTeacherReviews()">
+                        </div>
+                        
+                        <input type="text" class="roster-search" style="flex-grow:1; width:auto;" id="reviews-search-input" placeholder="Search feedback text..." oninput="filterTeacherReviews()">
+                    </div>
+
+                    <!-- Scrollable Review Cards list -->
+                    <div class="reviews-grid-list" id="teacher-reviews-container">
+                        <!-- Loaded dynamically -->
+                    </div>
+                </div>
+            </div>
+
+            <!-- 3. TEACHER VIEW: ANALYTICS GRIDS -->
+            <div id="teacher-analytics-view" class="page-view">
+                <div class="dashboard-charts-grid">
+                    <!-- Chart 1: Feedback Trend Chart -->
+                    <div class="chart-card">
+                        <div class="chart-card-title">
+                            <span>Feedback Trend Chart (Monthly Averages)</span>
+                            <i class="fa-solid fa-chart-line text-muted"></i>
+                        </div>
+                        <div class="chart-container">
+                            <canvas id="teacherFeedbackTrendChart"></canvas>
+                        </div>
+                    </div>
+                    
+                    <!-- Chart 2: Emotion Distribution Chart -->
+                    <div class="chart-card">
+                        <div class="chart-card-title">
+                            <span>Emotion Distribution Chart</span>
+                            <i class="fa-solid fa-face-smile text-muted"></i>
+                        </div>
+                        <div class="chart-container">
+                            <canvas id="teacherEmotionDoughnutChart"></canvas>
+                        </div>
+                    </div>
+
+                    <!-- Chart 3: Subject Performance Chart -->
+                    <div class="chart-card">
+                        <div class="chart-card-title">
+                            <span>Subject Performance Chart (Average Rating)</span>
+                            <i class="fa-solid fa-chart-bar text-muted"></i>
+                        </div>
+                        <div class="chart-container">
+                            <canvas id="teacherSubjectBarChart"></canvas>
+                        </div>
+                    </div>
+
+                    <!-- Chart 4: Monthly Feedback Chart -->
+                    <div class="chart-card">
+                        <div class="chart-card-title">
+                            <span>Monthly Feedback Chart (Submission Counts)</span>
+                            <i class="fa-solid fa-calendar text-muted"></i>
+                        </div>
+                        <div class="chart-container">
+                            <canvas id="teacherMonthlyVolumeChart"></canvas>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 4. STUDENT AI TUTOR & TOOLS VIEW (Strictly Student-Only) -->
+            <div id="tutor-view" class="page-view">
+                <div class="tutor-layout">
+                    <!-- Chat client window -->
+                    <div class="chat-container neon-glow-red">
+                        <div class="chat-header">
+                            <div class="chat-header-info">
+                                <div class="bot-avatar animated-avatar">
+                                    <i class="fa-solid fa-robot"></i>
+                                </div>
+                                <div>
+                                    <div class="bot-name" id="bot-name-lbl">RR AI Learning Assistant</div>
+                                    <div class="bot-status"><i class="fa-solid fa-circle pulse-red" style="font-size: 8px; color: var(--accent-indigo);"></i> Online</div>
+                                </div>
+                            </div>
+                            <div class="chat-voice-toggles">
+                                <button class="voice-toggle-btn" id="voice-synthesis-toggle" onclick="toggleVoiceOutput()" title="Read Responses Aloud">
+                                    <i class="fa-solid fa-volume-high"></i>
+                                </button>
+                            </div>
+                        </div>
+
+                        <!-- Messages display -->
+                        <div class="chat-messages" id="chat-messages-box">
+                            <div class="message bot" id="bot-welcome-msg">
+                                👋 Welcome to RR AI Learning Assistant<br><br>
+                                I can help you learn Artificial Intelligence, Machine Learning, IoT, Data Science, and Python Programming.<br><br>
+                                Ask me anything and I will explain concepts in simple language.
+                            </div>
+                        </div>
+
+                        <!-- Chat input -->
+                        <div class="chat-input-area">
+                            <div class="chat-input-container">
+                                <button class="chat-btn speak-btn" id="voice-record-btn" onclick="startVoiceInput()" title="Speak your question">
+                                    <i class="fa-solid fa-microphone"></i>
+                                </button>
+                                <textarea class="chat-textarea" id="chat-user-input" placeholder="Ask a question... (e.g. 'What is AI?')" onkeydown="handleChatKeydown(event)"></textarea>
+                                <button class="chat-btn" onclick="sendTutorMessage()" title="Send Question">
+                                    <i class="fa-solid fa-paper-plane"></i>
+                                </button>
+                            </div>
+                            <div id="voice-listening-indicator" style="display:none; text-align:center; font-size:12px; color:var(--accent-rose); margin-top:6px; font-weight:600;">
+                                🎤 Listening...
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Right panel: Quick Cards & Dashboard Widget -->
+                    <div class="tutor-side-panel">
+                        <!-- Quick Learning Cards -->
+                        <div class="pane-title"><i class="fa-solid fa-bolt"></i> Quick Learning Cards</div>
+                        <div class="quick-cards-grid">
+                            <button class="quick-learning-card" id="card-ai" onclick="triggerQuickCard('Artificial Intelligence')">
+                                <span class="card-icon">🤖</span>
+                                <span class="card-text">Artificial Intelligence</span>
+                            </button>
+                            <button class="quick-learning-card" id="card-iot" onclick="triggerQuickCard('Internet of Things')">
+                                <span class="card-icon">🌐</span>
+                                <span class="card-text">Internet of Things</span>
+                            </button>
+                            <button class="quick-learning-card" id="card-ds" onclick="triggerQuickCard('Data Science')">
+                                <span class="card-icon">📊</span>
+                                <span class="card-text">Data Science</span>
+                            </button>
+                            <button class="quick-learning-card" id="card-ml" onclick="triggerQuickCard('Machine Learning')">
+                                <span class="card-icon">🧠</span>
+                                <span class="card-text">Machine Learning</span>
+                            </button>
+                            <button class="quick-learning-card" id="card-python" onclick="triggerQuickCard('Python Programming')">
+                                <span class="card-icon">🐍</span>
+                                <span class="card-text">Python Programming</span>
+                            </button>
+                        </div>
+
+                        <!-- Tutor Dashboard Widget -->
+                        <div class="pane-title" style="margin-top: 24px;"><i class="fa-solid fa-chart-simple"></i> Tutor Dashboard Widget</div>
+                        <div class="tutor-widget-box dark-red-gradient-card">
+                            <div class="widget-row">
+                                <span>Questions Asked Today:</span>
+                                <strong id="widget-questions-today">0</strong>
+                            </div>
+                            <div class="widget-row">
+                                <span>Topics Learned:</span>
+                                <strong id="widget-topics-learned">0</strong>
+                            </div>
+                            <div class="widget-row">
+                                <span>Recommended Subjects:</span>
+                                <strong id="widget-recommended" style="color: var(--accent-indigo);">Artificial Intelligence</strong>
+                            </div>
+                            <div class="widget-row">
+                                <span>Learning Progress:</span>
+                                <div style="display:flex; align-items:center;">
+                                    <div class="progress-bar-container" style="width: 80px; height: 6px; background: rgba(255,255,255,0.1); border-radius: 3px; overflow: hidden;">
+                                        <div id="widget-progress-fill" style="width: 0%; height: 100%; background: var(--accent-indigo); transition: width 0.4s ease;"></div>
+                                    </div>
+                                    <strong id="widget-progress-text" style="font-size:11px; margin-left: 6px;">0%</strong>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Recent Conversations list -->
+                        <div class="pane-title" style="margin-top: 20px;"><i class="fa-solid fa-clock-rotate-left"></i> Recent Conversations</div>
+                        <div class="recent-convos-list" id="tutor-recent-convos">
+                            <div class="recent-convo-item">No recent conversations.</div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 5. ADMIN VIEW: CONTROL PANEL -->
+            <div id="admin-control-view" class="page-view">
+                <!-- Institution aggregate metrics -->
+                <div class="stats-overview-grid">
+                    <div class="stat-card rose">
+                        <div class="stat-card-header">
+                            <span>Total Students</span>
+                            <i class="fa-solid fa-users"></i>
+                        </div>
+                        <div class="stat-card-value" id="admin-total-students">--</div>
+                        <div class="stat-card-sub">Enrolled feedback contributors</div>
+                    </div>
+                    <div class="stat-card emerald">
+                        <div class="stat-card-header">
+                            <span>Total Instructors</span>
+                            <i class="fa-solid fa-chalkboard-user"></i>
+                        </div>
+                        <div class="stat-card-value" id="admin-total-teachers">--</div>
+                        <div class="stat-card-sub">Active teaching faculty</div>
+                    </div>
+                    <div class="stat-card cyan">
+                        <div class="stat-card-header">
+                            <span>Total Feedback</span>
+                            <i class="fa-solid fa-comments"></i>
+                        </div>
+                        <div class="stat-card-value" id="admin-total-feedbacks">--</div>
+                        <div class="stat-card-sub">Aggregated system reviews</div>
+                    </div>
+                </div>
+
+                <!-- Admin Action Management Tabs -->
+                <div class="admin-tab-headers">
+                    <button class="admin-tab-btn active" onclick="switchAdminTab('students-tab', this)">Manage Students</button>
+                    <button class="admin-tab-btn" onclick="switchAdminTab('teachers-tab', this)">Manage Teachers</button>
+                    <button class="admin-tab-btn" onclick="switchAdminTab('subjects-tab', this)">Manage Subjects</button>
+                    <button class="admin-tab-btn" onclick="switchAdminTab('monitoring-tab', this)">System Monitoring</button>
+                </div>
+
+                <!-- Manage Students Panel -->
+                <div class="admin-tab-panel active" id="students-tab">
+                    <div class="teacher-roster-card">
+                        <div class="roster-header">
+                            <h2>Active Student Directory</h2>
+                            <button class="inter-btn primary" style="padding: 8px 16px; font-size:12px;" onclick="openAddStudentModal()"><i class="fa-solid fa-plus"></i> Add New Student</button>
+                        </div>
+                        
+                        <div class="roster-table-wrapper">
+                            <table class="roster-table">
+                                <thead>
+                                    <tr>
+                                        <th>Student ID</th>
+                                        <th>Name</th>
+                                        <th>Department</th>
+                                        <th>Course</th>
+                                        <th>Semester</th>
+                                        <th>Actions</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="admin-students-rows">
+                                    <!-- Loaded dynamically -->
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Manage Teachers Panel -->
+                <div class="admin-tab-panel" id="teachers-tab">
+                    <div class="teacher-roster-card">
+                        <div class="roster-header">
+                            <h2>Faculty Directory</h2>
+                            <button class="inter-btn primary" style="padding: 8px 16px; font-size:12px;" onclick="openAddTeacherModal()"><i class="fa-solid fa-plus"></i> Add New Faculty</button>
+                        </div>
+                        
+                        <div class="roster-table-wrapper">
+                            <table class="roster-table">
+                                <thead>
+                                    <tr>
+                                        <th>Teacher ID</th>
+                                        <th>Name</th>
+                                        <th>Department</th>
+                                        <th>Subject Area</th>
+                                        <th>Actions</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="admin-teachers-rows">
+                                    <!-- Loaded dynamically -->
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Manage Subjects Panel -->
+                <div class="admin-tab-panel" id="subjects-tab">
+                    <div class="teacher-roster-card">
+                        <div class="roster-header">
+                            <h2>Platform Subjects Directory</h2>
+                            <button class="inter-btn primary" style="padding: 8px 16px; font-size:12px;" onclick="openAddSubjectModal()"><i class="fa-solid fa-plus"></i> Add New Subject</button>
+                        </div>
+                        
+                        <div class="roster-table-wrapper">
+                            <table class="roster-table">
+                                <thead>
+                                    <tr>
+                                        <th>Subject Name</th>
+                                        <th>Status</th>
+                                        <th>Actions</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="admin-subjects-rows">
+                                    <!-- Loaded dynamically -->
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- System Monitoring Panel -->
+                <div class="admin-tab-panel" id="monitoring-tab">
+                    <div class="monitoring-grid">
+                        <!-- User Statistics Card -->
+                        <div class="monitoring-card">
+                            <div class="monitoring-card-title">
+                                <span>User Statistics</span>
+                                <i class="fa-solid fa-users"></i>
+                            </div>
+                            <div class="monitoring-row">
+                                <span>Total Registered Students:</span>
+                                <strong id="mon-students-count">0</strong>
+                            </div>
+                            <div class="monitoring-row">
+                                <span>Total Registered Teachers:</span>
+                                <strong id="mon-teachers-count">0</strong>
+                            </div>
+                            <div class="monitoring-row">
+                                <span>Total Admins:</span>
+                                <strong id="mon-admins-count">1</strong>
+                            </div>
+                            <div class="monitoring-row">
+                                <span>Total Active Users:</span>
+                                <strong id="mon-active-count">0</strong>
+                            </div>
+                            <div class="monitoring-row">
+                                <span>Total Website Visitors:</span>
+                                <strong id="mon-visitors-count">0</strong>
+                            </div>
+                        </div>
+
+                        <!-- Storage Analytics Card -->
+                        <div class="monitoring-card">
+                            <div class="monitoring-card-title">
+                                <span>Storage Analytics</span>
+                                <i class="fa-solid fa-hard-drive"></i>
+                            </div>
+                            <div class="monitoring-row">
+                                <span>Total Storage Capacity:</span>
+                                <strong>5.00 MB (LocalStorage)</strong>
+                            </div>
+                            <div class="monitoring-row">
+                                <span>Used Storage:</span>
+                                <strong id="mon-storage-used">0.00 KB</strong>
+                            </div>
+                            <div class="monitoring-row">
+                                <span>Remaining Storage:</span>
+                                <strong id="mon-storage-free">5.00 MB</strong>
+                            </div>
+                            <div class="monitoring-row">
+                                <span>Feedback Records Stored:</span>
+                                <strong id="mon-storage-records">0</strong>
+                            </div>
+                        </div>
+
+                        <!-- Platform Analytics Card -->
+                        <div class="monitoring-card">
+                            <div class="monitoring-card-title">
+                                <span>Platform Analytics</span>
+                                <i class="fa-solid fa-chart-line"></i>
+                            </div>
+                            <div class="monitoring-row">
+                                <span>Total Feedback Submitted:</span>
+                                <strong id="mon-feedback-count">0</strong>
+                            </div>
+                            <div class="monitoring-row">
+                                <span>Daily Active Users:</span>
+                                <strong id="mon-dau">18</strong>
+                            </div>
+                            <div class="monitoring-row">
+                                <span>Monthly Active Users:</span>
+                                <strong id="mon-mau">142</strong>
+                            </div>
+                        </div>
+
+                        <!-- System Health Card -->
+                        <div class="monitoring-card">
+                            <div class="monitoring-card-title">
+                                <span>System Health</span>
+                                <i class="fa-solid fa-heart-pulse"></i>
+                            </div>
+                            <div class="monitoring-row">
+                                <span>Server Status:</span>
+                                <strong class="success">ONLINE (100% Uptime)</strong>
+                            </div>
+                            <div class="monitoring-row">
+                                <span>Website Performance:</span>
+                                <strong class="success">FAST (0.08s speed)</strong>
+                            </div>
+                            <div class="monitoring-row">
+                                <span>Active Sessions:</span>
+                                <strong id="mon-active-sessions">1</strong>
+                            </div>
+                            <div class="monitoring-row">
+                                <span>Error Monitoring:</span>
+                                <strong class="success">0 Errors Detected</strong>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Login Activity Report / Log Card -->
+                    <div class="teacher-roster-card" style="margin-top:20px;">
+                        <div class="roster-header">
+                            <h2>System Log Activity & Credentials Audit</h2>
+                            <button class="inter-btn primary" style="padding: 8px 16px; font-size:12px;" onclick="adminGenerateSystemReport()"><i class="fa-solid fa-file-export"></i> Generate Reports</button>
+                        </div>
+                        <div class="monitoring-log-list" id="mon-log-list">
+                            <!-- Dynamically loaded log items -->
+                        </div>
+                    </div>
+                </div>
+            </div>
+            </div>
+        </main>
+    </div>
+
+    <!-- STUDENT CRUD MODAL (ADD/EDIT) -->
+    <div class="crud-modal-overlay" id="student-modal">
+        <div class="crud-modal-box">
+            <div class="crud-modal-title" id="student-modal-title">Add Student Profile</div>
+            
+            <div class="login-form">
+                <input type="hidden" id="student-modal-index">
+                <div class="form-group">
+                    <label class="form-label" for="student-modal-id">Student ID</label>
+                    <input type="text" id="student-modal-id" class="form-input" placeholder="e.g. ST021">
+                </div>
+                <div class="form-group">
+                    <label class="form-label" for="student-modal-name">Student Name</label>
+                    <input type="text" id="student-modal-name" class="form-input" placeholder="e.g. Rachel Green">
+                </div>
+                <div class="form-group">
+                    <label class="form-label" for="student-modal-dept">Department</label>
+                    <select id="student-modal-dept" class="form-input">
+                        <option value="Computer Science">Computer Science</option>
+                        <option value="Information Technology">Information Technology</option>
+                        <option value="Business Administration">Business Administration</option>
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label class="form-label" for="student-modal-course">Course</label>
+                    <input type="text" id="student-modal-course" class="form-input" placeholder="e.g. BCA, BBA">
+                </div>
+                <div class="form-group">
+                    <label class="form-label" for="student-modal-semester">Semester</label>
+                    <input type="text" id="student-modal-semester" class="form-input" placeholder="e.g. Semester 3">
+                </div>
+
+                <div class="crud-modal-actions">
+                    <button class="inter-btn secondary" onclick="closeStudentModal()">Cancel</button>
+                    <button class="inter-btn primary" onclick="saveStudentModal()">Save Details</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- TEACHER CRUD MODAL (ADD/EDIT) -->
+    <div class="crud-modal-overlay" id="teacher-modal">
+        <div class="crud-modal-box">
+            <div class="crud-modal-title" id="teacher-modal-title">Add Teacher Profile</div>
+            
+            <div class="login-form">
+                <input type="hidden" id="teacher-modal-index">
+                <div class="form-group">
+                    <label class="form-label" for="teacher-modal-id">Teacher ID</label>
+                    <input type="text" id="teacher-modal-id" class="form-input" placeholder="e.g. T005">
+                </div>
+                <div class="form-group">
+                    <label class="form-label" for="teacher-modal-name">Teacher Name</label>
+                    <input type="text" id="teacher-modal-name" class="form-input" placeholder="e.g. Dr. Monica Geller">
+                </div>
+                <div class="form-group">
+                    <label class="form-label" for="teacher-modal-dept">Department</label>
+                    <select id="teacher-modal-dept" class="form-input">
+                        <option value="Computer Science">Computer Science</option>
+                        <option value="Information Technology">Information Technology</option>
+                        <option value="Business Administration">Business Administration</option>
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label class="form-label" for="teacher-modal-subject">Subject Area</label>
+                    <input type="text" id="teacher-modal-subject" class="form-input" placeholder="e.g. Web Development">
+                </div>
+
+                <div class="crud-modal-actions">
+                    <button class="inter-btn secondary" onclick="closeTeacherModal()">Cancel</button>
+                    <button class="inter-btn primary" onclick="saveTeacherModal()">Save Details</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- SUBJECT CRUD MODAL (ADD/EDIT) -->
+    <div class="crud-modal-overlay" id="subject-modal">
+        <div class="crud-modal-box">
+            <div class="crud-modal-title" id="subject-modal-title">Add Subject Profile</div>
+            
+            <div class="login-form">
+                <input type="hidden" id="subject-modal-index">
+                <div class="form-group">
+                    <label class="form-label" for="subject-modal-name">Subject Name</label>
+                    <input type="text" id="subject-modal-name" class="form-input" placeholder="e.g. Artificial Intelligence">
+                </div>
+
+                <div class="crud-modal-actions">
+                    <button class="inter-btn secondary" onclick="closeSubjectModal()">Cancel</button>
+                    <button class="inter-btn primary" onclick="saveSubjectModal()">Save Details</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Core Javascript elements -->
+    <script src="dataset.js"></script>
+    <script src="ml_model.js"></script>
+    <script src="app.js"></script>
+</body>
+</html>
